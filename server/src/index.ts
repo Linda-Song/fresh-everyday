@@ -4,6 +4,7 @@ import productsRouter from "./routes/products";
 import authRouter from "./routes/auth";
 import { requireAuth, requireAdmin } from "./middleware/auth";
 import ordersRouter from "./routes/orders";
+import adminRouter from "./routes/admin";
 
 const app = express();
 
@@ -16,6 +17,7 @@ app.get("/health", (_req, res) => {
 app.use("/products", productsRouter);
 app.use("/auth", authRouter);
 app.use("/orders", requireAuth, ordersRouter);
+app.use("/admin", requireAuth, requireAdmin, adminRouter);
 
 // temporary routes to test the checkpoints
 app.get("/me", requireAuth, (_req, res) => {
