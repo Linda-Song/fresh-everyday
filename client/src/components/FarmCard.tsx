@@ -1,10 +1,20 @@
 import type { Farm } from "../data/farms";
 
-export default function FarmCard({ farm }: { farm: Farm }) {
+type Props = {
+  farm: Farm;
+  active: boolean;
+  onHover: (id: number) => void;
+};
+
+export default function FarmCard({ farm, active, onHover }: Props) {
   return (
     <a
       href={`/farms/${farm.id}`}
-      className="flex gap-3.5 rounded-2xl border-2 border-line bg-white p-3.5"
+      onMouseEnter={() => onHover(farm.id)}
+      className={
+        "flex gap-3.5 rounded-2xl border-2 bg-white p-3.5 " +
+        (active ? "border-main" : "border-line")
+      }
     >
       <div className="flex h-14 w-14 flex-none items-center justify-center rounded-xl bg-[#fdf3d3] text-lg font-bold text-[#7a5f0a]">
         {farm.name[0]}

@@ -12,13 +12,13 @@ type Props = {
 const PIN_EMOJI = "🍄";
 
 function makePin(active: boolean) {
-  const size = active ? 48 : 40;
+  const size = 40;
   return L.divIcon({
     className: "",
     iconSize: [size, size],
     iconAnchor: [size / 2, size / 2],
-    html: `<div class="flex h-full w-full items-center justify-center rounded-full border-[3px] bg-white text-xl shadow-md ${
-      active ? "border-main-dark" : "border-main"
+    html: `<div class="flex h-full w-full items-center justify-center rounded-full border-[3px] border-main text-xl shadow-md ${
+      active ? "bg-main/70" : "bg-white"
     }">${PIN_EMOJI}</div>`,
   });
 }
