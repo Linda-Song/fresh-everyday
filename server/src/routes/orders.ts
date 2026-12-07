@@ -151,7 +151,7 @@ router.get("/", async (_req, res) => {
   const userId: number = res.locals.user.id;
   try {
     const { rows } = await pool.query(
-      `SELECT o.id, o.store_id, o.status, o.total_cents, o.created_at,
+      `SELECT o.id, o.store_id, s.name AS store_name, o.status, o.total_cents, o.created_at,
               json_agg(
                 json_build_object(
                   'productId', oi.product_id,
@@ -161,10 +161,11 @@ router.get("/", async (_req, res) => {
                 ) ORDER BY oi.id
               ) AS items
          FROM orders o
+         JOIN stores s ON s.id = o.store_id
          JOIN order_items oi ON oi.order_id = o.id
          JOIN products p ON p.id = oi.product_id
         WHERE o.user_id = $1
-        GROUP BY o.id
+        GROUP BY o.id, s.name
         ORDER BY o.created_at DESC`,
       [userId],
     );

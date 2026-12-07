@@ -76,6 +76,7 @@ async function postJson(path: string, body: unknown) {
   if (!res.ok) throw new Error(data.error ?? "Something went wrong");
   return data;
 }
+
 export function loginRequest(
   email: string,
   password: string,
@@ -85,4 +86,87 @@ export function loginRequest(
 
 export function registerRequest(name: string, email: string, password: string) {
   return postJson("/auth/register", { name, email, password });
+}
+
+export class ApiError extends Error {
+  status: number;
+  constructor(status: number, message: string) {
+    super(message);
+    this.status = status;
+  }
+}
+
+export async function placeOrder(
+  token: string,
+  storeId: number,
+  items: { productId: number; quantity: number }[],
+) {
+  const res = await fetch(`${API}/orders`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${token}`,
+    },
+    body: JSON.stringify({ storeId, items }),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok)
+    throw new ApiError(res.status, data.error ?? "Could not place order");
+  return data;
+}
+
+export type OrderItem = {
+  productId: number;
+  name: string;
+  quantity: number;
+  unitPriceCents: number;
+};
+
+export type Order = {
+  id: number;
+  storeId: number;
+  storeName: string;
+  status: string;
+  totalCents: number;
+  createdAt: string;
+  items: OrderItem[];
+};
+
+type RawOrder = {
+  id: string | number;
+  store_id: string | number;
+  store_name: string;
+  status: string;
+  total_cents: string | number;
+  created_at: string;
+  items: {
+    productId: string | number;
+    name: string;
+    quantity: number;
+    unitPriceCents: string | number;
+  }[];
+};
+
+export async function fetchMyOrders(token: string): Promise<Order[]> {
+  const res = await fetch(`${API}/orders`, {
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok)
+    throw new ApiError(res.status, data.error ?? "Could not load orders");
+
+  return (data as RawOrder[]).map((o) => ({
+    id: Number(o.id),
+    storeId: Number(o.store_id),
+    storeName: o.store_name,
+    status: o.status,
+    totalCents: Number(o.total_cents),
+    createdAt: o.created_at,
+    items: o.items.map((i) => ({
+      productId: Number(i.productId),
+      name: i.name,
+      quantity: i.quantity,
+      unitPriceCents: Number(i.unitPriceCents),
+    })),
+  }));
 }

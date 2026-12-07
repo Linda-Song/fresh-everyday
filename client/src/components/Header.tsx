@@ -21,6 +21,12 @@ export default function Header() {
 
         {user ? (
           <>
+            <Link
+              to="/orders"
+              className="px-1 py-2.5 text-[15px] font-semibold"
+            >
+              My orders
+            </Link>
             <span className="text-[15px] font-semibold">Hi, {user.name}</span>
             <button
               onClick={logout}
