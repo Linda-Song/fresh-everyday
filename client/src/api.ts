@@ -63,3 +63,26 @@ export async function fetchFarm(id: string): Promise<FarmDetail> {
     })),
   };
 }
+
+export type User = { id: number; email: string; name: string; role: string };
+
+async function postJson(path: string, body: unknown) {
+  const res = await fetch(`${API}${path}`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error ?? "Something went wrong");
+  return data;
+}
+export function loginRequest(
+  email: string,
+  password: string,
+): Promise<{ token: string; user: User }> {
+  return postJson("/auth/login", { email, password });
+}
+
+export function registerRequest(name: string, email: string, password: string) {
+  return postJson("/auth/register", { name, email, password });
+}

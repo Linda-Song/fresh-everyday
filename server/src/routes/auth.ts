@@ -47,7 +47,7 @@ router.post("/login", async (req, res) => {
   }
   try {
     const { rows } = await pool.query(
-      `SELECT id, password_hash, role FROM users WHERE email = $1`,
+      `SELECT id, email, name, password_hash, role FROM users WHERE email = $1`,
       [email],
     );
     const user = rows[0];
@@ -68,7 +68,15 @@ router.post("/login", async (req, res) => {
         expiresIn: "1h",
       },
     );
-    res.json({ token });
+    res.json({
+      token,
+      user: {
+        id: user.id,
+        email: user.email,
+        name: user.name,
+        role: user.role,
+      },
+    });
   } catch (err) {
     console.log(err);
     res.status(500).json({ error: "Could not log in" });

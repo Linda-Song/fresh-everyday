@@ -1,8 +1,10 @@
 import { Link } from "react-router-dom";
+import { useAuth } from "../context/AuthContext";
 import { useCart } from "../context/CartContext";
 
 export default function Header() {
   const { count } = useCart();
+  const { user, logout } = useAuth();
 
   return (
     <>
@@ -17,9 +19,21 @@ export default function Header() {
           className="h-11 flex-1 basis-72 rounded-full bg-white px-5 text-[15px] text-ink outline-none"
         />
 
-        <Link to="/login" className="px-1 py-2.5 text-[15px] font-semibold">
-          Log in
-        </Link>
+        {user ? (
+          <>
+            <span className="text-[15px] font-semibold">Hi, {user.name}</span>
+            <button
+              onClick={logout}
+              className="cursor-pointer px-1 py-2.5 text-[15px] font-semibold"
+            >
+              Log out
+            </button>
+          </>
+        ) : (
+          <Link to="/login" className="px-1 py-2.5 text-[15px] font-semibold">
+            Log in
+          </Link>
+        )}
         <Link
           to="/cart"
           className="rounded-full bg-mustard px-5 py-2.5 text-[15px] font-bold text-ink"
