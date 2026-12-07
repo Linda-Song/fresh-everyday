@@ -179,11 +179,6 @@ export default function FarmPage() {
         )}
       </main>
 
-      <p className="mx-auto max-w-[1100px] px-10 pb-8 pt-4 text-xs text-muted">
-        Sample project. Farm names and towns come from public information.
-        Prices and stock are fictional. Not affiliated with any farm.
-      </p>
-
       <Footer />
     </div>
   );

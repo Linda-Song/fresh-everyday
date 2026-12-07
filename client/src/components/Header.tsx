@@ -1,10 +1,34 @@
-import { Link } from "react-router-dom";
+import {
+  Link,
+  useLocation,
+  useNavigate,
+  useSearchParams,
+} from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import { useCart } from "../context/CartContext";
+import { useState, type SyntheticEvent } from "react";
 
 export default function Header() {
   const { count } = useCart();
   const { user, logout } = useAuth();
+  const [params, setParams] = useSearchParams();
+  const navigate = useNavigate();
+  const { pathname } = useLocation();
+  const [text, setText] = useState(params.get("q") ?? "");
+
+  function handleChange(value: string) {
+    setText(value);
+    if (pathname === "/") {
+      setParams(value.trim() ? { q: value } : {}, { replace: true });
+    }
+  }
+
+  function handleSubmit(e: SyntheticEvent) {
+    e.preventDefault();
+    if (pathname !== "/") {
+      navigate(text.trim() ? `/?q=${encodeURIComponent(text.trim())}` : "/");
+    }
+  }
 
   return (
     <>
@@ -13,21 +37,33 @@ export default function Header() {
           Fresh Everyday
         </Link>
 
-        <input
-          type="search"
-          placeholder="Search farms or products…"
-          className="h-11 flex-1 basis-72 rounded-full bg-white px-5 text-[15px] text-ink outline-none"
-        />
+        <form onSubmit={handleSubmit} className="flex-1 basis-72">
+          <input
+            type="search"
+            value={text}
+            onChange={(e) => handleChange(e.target.value)}
+            placeholder="Search farms or products…"
+            className="h-11 w-full rounded-full bg-white px-5 text-[15px] text-ink outline-none"
+          />
+        </form>
 
         {user ? (
           <>
-            <Link
-              to="/orders"
-              className="px-1 py-2.5 text-[15px] font-semibold"
-            >
-              My orders
-            </Link>
-            <span className="text-[15px] font-semibold">Hi, {user.name}</span>
+            {user.role === "admin" ? (
+              <Link
+                to="/admin"
+                className="px-1 py-2.5 text-[15px] font-semibold"
+              >
+                Admin
+              </Link>
+            ) : (
+              <Link
+                to="/orders"
+                className="px-1 py-2.5 text-[15px] font-semibold"
+              >
+                My orders
+              </Link>
+            )}
             <button
               onClick={logout}
               className="cursor-pointer px-1 py-2.5 text-[15px] font-semibold"
@@ -40,6 +76,7 @@ export default function Header() {
             Log in
           </Link>
         )}
+
         <Link
           to="/cart"
           className="rounded-full bg-mustard px-5 py-2.5 text-[15px] font-bold text-ink"

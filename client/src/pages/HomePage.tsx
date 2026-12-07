@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import { categories, type Farm } from "../data/farms";
 import { fetchFarms } from "../api";
 import Header from "../components/Header";
@@ -7,12 +8,14 @@ import FarmCard from "../components/FarmCard";
 import FarmMap from "../components/FarmMap";
 import Footer from "../components/Footer";
 
-export default function Homepage() {
-  const [selected, setSelected] = useState("Eggs");
+export default function HomePage() {
+  const [selected, setSelected] = useState("All");
   const [activeId, setActiveId] = useState<number | null>(null);
 
   const [shown, setShown] = useState<Farm[]>([]);
   const [error, setError] = useState("");
+  const [params] = useSearchParams();
+  const q = (params.get("q") ?? "").trim().toLowerCase();
 
   useEffect(() => {
     let cancelled = false;
@@ -29,13 +32,20 @@ export default function Homepage() {
     };
   }, [selected]);
 
-  // 지도 핀을 눌렀을 때: 선택하고, 그 카드가 보이도록 목록을 스크롤한다
   function handleMapSelect(id: number) {
     setActiveId(id);
     document
       .getElementById(`farm-${id}`)
       ?.scrollIntoView({ behavior: "smooth", block: "nearest" });
   }
+
+  const visible = shown.filter(
+    (f) =>
+      !q ||
+      f.name.toLowerCase().includes(q) ||
+      f.town.toLowerCase().includes(q) ||
+      f.tags.some((t) => t.toLowerCase().includes(q)),
+  );
 
   return (
     <div className="min-h-screen bg-cream text-ink">
@@ -48,7 +58,7 @@ export default function Homepage() {
           onSelect={setSelected}
         />
         <h2 className="mb-1 mt-5 font-heading text-[22px]">
-          {shown.length} farms with{" "}
+          {visible.length} farms with{" "}
           {selected === "All" ? "products" : selected.toLowerCase()}
         </h2>
         <p className="text-sm text-muted">Pick a farm to see what it sells.</p>
@@ -57,7 +67,10 @@ export default function Homepage() {
 
       <main className="mx-auto flex max-w-[1200px] flex-wrap items-start gap-6 px-10 pt-4">
         <section className="flex h-[600px] min-w-0 flex-[1_1_340px] flex-col gap-3 overflow-y-auto pr-2 md:max-w-[420px]">
-          {shown.map((f) => (
+          {visible.length === 0 && !error && (
+            <p className="text-muted">No farms match your search.</p>
+          )}
+          {visible.map((f) => (
             <FarmCard
               key={f.id}
               farm={f}
@@ -69,7 +82,7 @@ export default function Homepage() {
 
         <section className="min-w-0 flex-[999_1_520px]">
           <FarmMap
-            farms={shown}
+            farms={visible}
             activeId={activeId}
             onSelect={handleMapSelect}
           />

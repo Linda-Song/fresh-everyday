@@ -7,7 +7,14 @@ const PRODUCT_ID = 9;
 const STOCK = 5; // how many items are in stock
 const TRIES = 20; // how many orders at the same time
 
-const ADMIN = { email: "admin000@example.com", password: "admin000" };
+const ADMIN = {
+  email: process.env.ADMIN_EMAIL,
+  password: process.env.ADMIN_PASSWORD,
+};
+if (!ADMIN.email || !ADMIN.password) {
+  console.error("Set ADMIN_EMAIL and ADMIN_PASSWORD, then run again.");
+  process.exit(1);
+}
 const BUYER = {
   email: "buyer000@example.com",
   password: "buyer000",

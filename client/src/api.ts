@@ -170,3 +170,104 @@ export async function fetchMyOrders(token: string): Promise<Order[]> {
     })),
   }));
 }
+
+// 토큰을 붙여서 요청하는 공통 함수 (관리자 기능에서 사용)
+async function authRequest(
+  method: string,
+  path: string,
+  token: string,
+  body?: unknown,
+) {
+  const res = await fetch(`${API}${path}`, {
+    method,
+    headers: {
+      Authorization: `Bearer ${token}`,
+      ...(body !== undefined ? { "Content-Type": "application/json" } : {}),
+    },
+    body: body !== undefined ? JSON.stringify(body) : undefined,
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new ApiError(res.status, data.error ?? "Request failed");
+  return data;
+}
+
+export type AdminRow = {
+  productId: number;
+  sku: string;
+  name: string;
+  category: string;
+  priceCents: number;
+  isActive: boolean;
+  storeId: number;
+  storeName: string;
+  quantity: number;
+};
+
+export type Category = { id: number; name: string };
+
+type RawAdminRow = {
+  product_id: string | number;
+  sku: string;
+  name: string;
+  category: string;
+  price_cents: string | number;
+  is_active: boolean;
+  store_id: string | number;
+  store_name: string;
+  quantity: string | number;
+};
+
+export async function adminFetchInventory(token: string): Promise<AdminRow[]> {
+  const data = (await authRequest(
+    "GET",
+    "/admin/inventory",
+    token,
+  )) as RawAdminRow[];
+  return data.map((r) => ({
+    productId: Number(r.product_id),
+    sku: r.sku,
+    name: r.name,
+    category: r.category,
+    priceCents: Number(r.price_cents),
+    isActive: r.is_active,
+    storeId: Number(r.store_id),
+    storeName: r.store_name,
+    quantity: Number(r.quantity),
+  }));
+}
+
+export async function adminFetchCategories(token: string): Promise<Category[]> {
+  const data = (await authRequest("GET", "/admin/categories", token)) as {
+    id: string | number;
+    name: string;
+  }[];
+  return data.map((c) => ({ id: Number(c.id), name: c.name }));
+}
+
+export function adminCreateProduct(
+  token: string,
+  input: {
+    sku: string;
+    name: string;
+    categoryId: number;
+    priceCents: number;
+    initialStock: number;
+  },
+) {
+  return authRequest("POST", "/admin/products", token, input);
+}
+
+export function adminUpdateProduct(
+  token: string,
+  id: number,
+  patch: { priceCents?: number; isActive?: boolean },
+) {
+  return authRequest("PATCH", `/admin/products/${id}`, token, patch);
+}
+
+export function adminSetStock(
+  token: string,
+  input: { storeId: number; productId: number; quantity: number },
+) {
+  return authRequest("PUT", "/admin/inventory", token, input);
+}

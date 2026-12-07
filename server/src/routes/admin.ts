@@ -154,4 +154,38 @@ router.put("/inventory", async (req, res) => {
   }
 });
 
+// GET /admin/inventory
+router.get("/inventory", async (_req, res) => {
+  try {
+    const { rows } = await pool.query(
+      `SELECT p.id AS product_id, p.sku, p.name, c.name AS category,
+              p.price_cents, p.is_active,
+              s.id AS store_id, s.name AS store_name,
+              i.quantity
+         FROM inventory i
+         JOIN products p ON p.id = i.product_id
+         JOIN stores s ON s.id = i.store_id
+         JOIN categories c ON c.id = p.category_id
+        ORDER BY s.name, p.sku`,
+    );
+    res.json(rows);
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: "Could not load inventory" });
+  }
+});
+
+// GET /admin/categories
+router.get("/categories", async (_req, res) => {
+  try {
+    const { rows } = await pool.query(
+      `SELECT id, name FROM categories ORDER BY name`,
+    );
+    res.json(rows);
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: "Could not load categories" });
+  }
+});
+
 export default router;
