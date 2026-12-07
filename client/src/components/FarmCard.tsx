@@ -1,3 +1,4 @@
+import { Link } from "react-router-dom";
 import type { Farm } from "../data/farms";
 
 type Props = {
@@ -8,8 +9,9 @@ type Props = {
 
 export default function FarmCard({ farm, active, onHover }: Props) {
   return (
-    <a
-      href={`/farms/${farm.id}`}
+    <Link
+      id={`farm-${farm.id}`}
+      to={`/farms/${farm.id}`}
       onMouseEnter={() => onHover(farm.id)}
       className={
         "flex gap-3.5 rounded-2xl border-2 bg-white p-3.5 " +
@@ -35,6 +37,6 @@ export default function FarmCard({ farm, active, onHover }: Props) {
           ))}
         </div>
       </div>
-    </a>
+    </Link>
   );
 }

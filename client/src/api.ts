@@ -17,3 +17,49 @@ export async function fetchFarms(category: string): Promise<Farm[]> {
     lng: r.lng,
   }));
 }
+
+export type Product = {
+  id: number;
+  name: string;
+  description: string | null;
+  priceCents: number;
+  quantity: number;
+  category: string;
+};
+
+export type FarmDetail = {
+  id: number;
+  name: string;
+  town: string;
+  state: string;
+  postcode: string;
+  description: string | null;
+  lat: number;
+  lng: number;
+  products: Product[];
+};
+
+export async function fetchFarm(id: string): Promise<FarmDetail> {
+  const res = await fetch(`${API}/farms/${id}`);
+  if (res.status === 404) throw new Error("Farm not found");
+  if (!res.ok) throw new Error(`Failed to load farm (${res.status})`);
+  const r = await res.json();
+  return {
+    id: Number(r.id),
+    name: r.name,
+    town: r.suburb,
+    state: r.state,
+    postcode: r.postcode,
+    description: r.description,
+    lat: r.lat,
+    lng: r.lng,
+    products: r.products.map((p: any) => ({
+      id: Number(p.id),
+      name: p.name,
+      description: p.description,
+      priceCents: p.price_cents,
+      quantity: p.quantity,
+      category: p.category,
+    })),
+  };
+}

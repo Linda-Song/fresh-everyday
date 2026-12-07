@@ -11,7 +11,7 @@ type Props = {
 
 const PIN_EMOJI = "🍄";
 
-function makePin(active: boolean) {
+export function makePin(active: boolean) {
   const size = 40;
   return L.divIcon({
     className: "",

@@ -1,10 +1,15 @@
+import { Link } from "react-router-dom";
+import { useCart } from "../context/CartContext";
+
 export default function Header() {
+  const { count } = useCart();
+
   return (
     <>
       <header className="flex flex-wrap items-center gap-x-7 gap-y-3 bg-main px-10 py-3.5 text-white">
-        <a href="/" className="text-2xl font-bold tracking-tight text-mustard">
+        <Link to="/" className="text-2xl font-bold tracking-tight text-mustard">
           Fresh Everyday
-        </a>
+        </Link>
 
         <input
           type="search"
@@ -12,15 +17,15 @@ export default function Header() {
           className="h-11 flex-1 basis-72 rounded-full bg-white px-5 text-[15px] text-ink outline-none"
         />
 
-        <a href="/login" className="px-1 py-2.5 text-[15px] font-semibold">
+        <Link to="/login" className="px-1 py-2.5 text-[15px] font-semibold">
           Log in
-        </a>
-        <a
-          href="/cart"
+        </Link>
+        <Link
+          to="/cart"
           className="rounded-full bg-mustard px-5 py-2.5 text-[15px] font-bold text-ink"
         >
-          Cart (3)
-        </a>
+          Cart ({count})
+        </Link>
       </header>
 
       <svg
