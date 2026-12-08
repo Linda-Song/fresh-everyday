@@ -1,18 +1,47 @@
-# Fresh Everyday – local development database.
-# Files in ./server/migrations run automatically (alphabetical order)
-# the FIRST time the volume is created. To re-run them: docker compose down -v
+# Fresh Everyday - db + server + client, started with one command.
+# Secrets come from the .env file in this folder (never committed).
+# Migrations in ./server/migrations run automatically the FIRST time the
+# pgdata volume is created. To re-run them: docker compose down -v
 services:
   db:
     image: postgres:16
+    restart: unless-stopped
     environment:
       POSTGRES_USER: fresh
-      POSTGRES_PASSWORD: fresh_dev_password
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
       POSTGRES_DB: fresh_everyday
     ports:
-      - "5432:5432"
+      - "127.0.0.1:5432:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
       - ./server/migrations:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U fresh -d fresh_everyday"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  server:
+    build: ./server
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: postgres://fresh:${POSTGRES_PASSWORD}@db:5432/fresh_everyday
+      JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in .env}
+      PORT: 3000
+    depends_on:
+      db:
+        condition: service_healthy
+
+  client:
+    build:
+      context: ./client
+      args:
+        VITE_API_URL: /api
+    restart: unless-stopped
+    ports:
+      - "80:80"
+    depends_on:
+      - server
 
 volumes:
   pgdata:
