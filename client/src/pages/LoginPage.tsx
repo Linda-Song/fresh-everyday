@@ -4,14 +4,21 @@ import { useAuth } from "../context/AuthContext";
 import Header from "../components/Header";
 import Footer from "../components/Footer";
 
+// Login page: a simple email + password form.
+// The actual login (calling the API and saving the token) is done by
+// AuthContext; this page only collects the input and shows the result.
 export default function LoginPage() {
   const { login } = useAuth();
   const navigate = useNavigate();
+
+  // Form fields, plus UI state for the error message and the button lock.
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
+  // Try to log in. On success, go to the home page.
+  // On failure, show the server's error message.
   async function handleSubmit(e: SyntheticEvent) {
     e.preventDefault();
     setError("");
@@ -22,6 +29,7 @@ export default function LoginPage() {
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not log in");
     } finally {
+      // Always unlock the button, whether it worked or not.
       setLoading(false);
     }
   }
@@ -37,6 +45,7 @@ export default function LoginPage() {
         >
           <h1 className="font-heading text-[26px]">Log in</h1>
 
+          {/* `required` and type="email" give basic browser validation */}
           <label className="flex flex-col gap-1 text-sm font-semibold">
             Email
             <input
@@ -69,6 +78,7 @@ export default function LoginPage() {
             {loading ? "Logging in…" : "Log in"}
           </button>
 
+          {/* Link for new users */}
           <p className="text-sm text-muted">
             New here?{" "}
             <Link to="/register" className="font-semibold text-main-dark">

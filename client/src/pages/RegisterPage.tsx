@@ -4,15 +4,22 @@ import { useAuth } from "../context/AuthContext";
 import Header from "../components/Header";
 import Footer from "../components/Footer";
 
+// Sign-up page: a form with name, email, and password.
+// The actual sign-up (calling the API, then logging in) is done by
+// AuthContext; this page only collects the input and shows the result.
 export default function RegisterPage() {
   const { register } = useAuth();
   const navigate = useNavigate();
+
+  // Form fields, plus UI state for the error message and the button lock.
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
+  // Try to create the account. On success the user is already logged in,
+  // so go to the home page. On failure, show the server's error message.
   async function handleSubmit(e: SyntheticEvent) {
     e.preventDefault();
     setError("");
@@ -23,6 +30,7 @@ export default function RegisterPage() {
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not register");
     } finally {
+      // Always unlock the button, whether it worked or not.
       setLoading(false);
     }
   }
@@ -48,6 +56,8 @@ export default function RegisterPage() {
             />
           </label>
 
+          {/* `required`, type="email", and `minLength` give basic
+              browser validation before the form is sent */}
           <label className="flex flex-col gap-1 text-sm font-semibold">
             Email
             <input
@@ -81,6 +91,7 @@ export default function RegisterPage() {
             {loading ? "Creating…" : "Create account"}
           </button>
 
+          {/* Link for people who already have an account */}
           <p className="text-sm text-muted">
             Already have an account?{" "}
             <Link to="/login" className="font-semibold text-main-dark">

@@ -7,8 +7,10 @@ import { formatPrice } from "../format";
 import Header from "../components/Header";
 import Footer from "../components/Footer";
 import MiniMap from "../components/MiniMap";
+import ProductImage from "../components/ProductImage";
 
 // "Llandilo Farm Fresh Eggs" → "LF"
+// Makes the two-letter badge shown in the farm header.
 function initials(name: string) {
   return name
     .split(" ")
@@ -18,16 +20,22 @@ function initials(name: string) {
     .toUpperCase();
 }
 
+// Emoji for a product category, used when a product has no photo.
 function iconFor(category: string) {
   return categories.find((c) => c.name === category)?.icon ?? "🍄";
 }
 
+// Farm detail page: farm info at the top, then a grid of its products
+// with "Add to cart" buttons. The farm id comes from the URL (/farms/:id).
 export default function FarmPage() {
   const { id } = useParams();
   const [farm, setFarm] = useState<FarmDetail | null>(null);
   const [error, setError] = useState("");
   const { farmId, items, addItem } = useCart();
 
+  // Load the farm from the API whenever the id in the URL changes.
+  // `cancelled` stops an old request from updating the page after
+  // the user has already moved on.
   useEffect(() => {
     if (!id) return;
     let cancelled = false;
@@ -44,6 +52,7 @@ export default function FarmPage() {
     };
   }, [id]);
 
+  // Unique product categories of this farm, shown as tags.
   const tags = farm ? [...new Set(farm.products.map((p) => p.category))] : [];
 
   return (
@@ -55,11 +64,13 @@ export default function FarmPage() {
           ← Back to the map
         </Link>
 
+        {/* Show an error or a loading message until the farm arrives */}
         {error && <p className="mt-4 text-main-dark">{error}</p>}
         {!error && !farm && <p className="mt-4 text-muted">Loading…</p>}
 
         {farm && (
           <>
+            {/* Farm header: badge, name and details, and a small map */}
             <section className="mb-8 mt-2 flex flex-wrap items-stretch gap-6">
               <div className="flex min-h-40 w-[220px] flex-none items-center justify-center rounded-2xl bg-[#fdf3d3] text-5xl font-bold text-[#7a5f0a]">
                 {initials(farm.name)}
@@ -105,16 +116,21 @@ export default function FarmPage() {
               </div>
             </section>
 
+            {/* Product grid: one card per product */}
             <h2 className="mb-4 font-heading text-[22px]">
               Products from this farm
             </h2>
             <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
               {farm.products.map((p) => {
+                // How many of this product are already in the cart.
+                // The cart only counts if it belongs to this farm.
                 const inCart =
                   farmId === farm.id
                     ? (items.find((i) => i.productId === p.id)?.quantity ?? 0)
                     : 0;
+                // Block adding more than the farm has in stock.
                 const atMax = inCart >= p.quantity;
+                // Show a "low stock" warning at 5 or fewer.
                 const low = p.quantity <= 5;
 
                 return (
@@ -122,13 +138,17 @@ export default function FarmPage() {
                     key={p.id}
                     className="flex flex-col gap-2 rounded-2xl bg-white p-3.5 shadow-sm"
                   >
-                    <div className="flex h-[110px] items-center justify-center rounded-lg bg-[#fdf3d3] text-5xl">
-                      {iconFor(p.category)}
-                    </div>
+                    {/* Photo (an emoji is the fallback if there is no photo) */}
+                    <ProductImage
+                      name={p.name}
+                      fallback={iconFor(p.category)}
+                    />
                     <h3 className="text-base font-bold">{p.name}</h3>
                     <div className="text-[13px] text-muted">
                       {p.description}
                     </div>
+
+                    {/* Price and stock level */}
                     <div className="mt-auto flex items-baseline justify-between">
                       <span className="text-[22px] font-bold">
                         {formatPrice(p.priceCents)}
@@ -144,6 +164,9 @@ export default function FarmPage() {
                           : `In stock: ${p.quantity}`}
                       </span>
                     </div>
+
+                    {/* Add to cart. The cart is told which farm this is,
+                        so it can keep one farm per order. */}
                     <button
                       onClick={() =>
                         addItem(

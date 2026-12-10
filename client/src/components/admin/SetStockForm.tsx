@@ -9,6 +9,9 @@ import {
   successCls,
 } from "./styles";
 
+// Admin form to set the stock quantity of one product at one farm.
+// The parent passes the table rows (used to build the dropdowns),
+// the login token, and a callback to reload the data after saving.
 type Props = {
   rows: AdminRow[];
   token: string;
@@ -16,13 +19,18 @@ type Props = {
 };
 
 export default function SetStockForm({ rows, token, onChanged }: Props) {
+  // Form fields are kept as strings because inputs always give text.
   const [storeId, setStoreId] = useState("");
   const [productId, setProductId] = useState("");
   const [qty, setQty] = useState("");
+
+  // UI state: button lock while saving, and messages for the admin.
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [done, setDone] = useState("");
 
+  // Build the dropdown options from the rows: unique farms and unique
+  // products, each sorted by name.
   const farms = [
     ...new Map(rows.map((r) => [r.storeId, r.storeName])).entries(),
   ].sort((a, b) => a[1].localeCompare(b[1]));
@@ -32,6 +40,7 @@ export default function SetStockForm({ rows, token, onChanged }: Props) {
     ).entries(),
   ].sort((a, b) => a[1].localeCompare(b[1]));
 
+  // Find the row for the chosen farm + product, so we can show its current stock.
   const current = rows.find(
     (r) => String(r.storeId) === storeId && String(r.productId) === productId,
   );
@@ -41,6 +50,8 @@ export default function SetStockForm({ rows, token, onChanged }: Props) {
     setError("");
     setDone("");
 
+    // Step 1: validate in the browser first, so obvious mistakes
+    // never reach the server.
     const quantity = Number(qty);
     if (!storeId || !productId) {
       setError("Please choose a farm and a product");
@@ -51,6 +62,7 @@ export default function SetStockForm({ rows, token, onChanged }: Props) {
       return;
     }
 
+    // Step 2: send the new quantity to the API.
     setSaving(true);
     try {
       await adminSetStock(token, {
@@ -58,12 +70,16 @@ export default function SetStockForm({ rows, token, onChanged }: Props) {
         productId: Number(productId),
         quantity,
       });
+
+      // Step 3: on success, reload the list and show a message.
       await onChanged();
       setDone("Stock saved");
       setQty("");
     } catch (err) {
+      // Show the server's error message if there is one.
       setError(err instanceof Error ? err.message : "Could not save stock");
     } finally {
+      // Always unlock the button, whether it worked or not.
       setSaving(false);
     }
   }
@@ -75,6 +91,7 @@ export default function SetStockForm({ rows, token, onChanged }: Props) {
         Farms tell you what they can supply. You type the number here.
       </p>
 
+      {/* Step 1: choose the farm */}
       <label htmlFor="ss-farm" className={labelCls}>
         Farm
       </label>
@@ -92,6 +109,7 @@ export default function SetStockForm({ rows, token, onChanged }: Props) {
         ))}
       </select>
 
+      {/* Step 2: choose the product */}
       <label htmlFor="ss-product" className={labelCls}>
         Product
       </label>
@@ -109,6 +127,7 @@ export default function SetStockForm({ rows, token, onChanged }: Props) {
         ))}
       </select>
 
+      {/* Step 3: type the new quantity (the current one is shown as a hint) */}
       <label htmlFor="ss-qty" className={labelCls}>
         New quantity
         {current && (
@@ -129,6 +148,7 @@ export default function SetStockForm({ rows, token, onChanged }: Props) {
         {saving ? "Saving…" : "Save stock"}
       </button>
 
+      {/* Feedback messages: error (read aloud by screen readers) or success */}
       {error && (
         <p role="alert" className={`mt-3 ${errorCls}`}>
           {error}

@@ -8,6 +8,7 @@ import Header from "../components/Header";
 import Footer from "../components/Footer";
 
 // "Farm Fresh Eggs 12pk" → "FF"
+// Makes the two-letter badge shown next to each cart item.
 function initials(name: string) {
   return name
     .split(" ")
@@ -17,14 +18,22 @@ function initials(name: string) {
     .toUpperCase();
 }
 
+// Cart page: shows the items, lets the customer change quantities,
+// and places the order. The cart data comes from CartContext
+// and the login token from AuthContext.
 export default function CartPage() {
   const { farmId, farmName, items, count, totalCents, setQuantity, clear } =
     useCart();
   const { token, logout } = useAuth();
+
+  // UI state: button lock while sending, an error message,
+  // and whether the order has just been placed.
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [placed, setPlaced] = useState(false);
 
+  // Send the order to the API, then empty the cart and show the thank-you
+  // screen. If the server says the login has expired (401), log the user out.
   async function handlePlaceOrder() {
     if (!token || farmId === null) return;
     setError("");
@@ -45,10 +54,12 @@ export default function CartPage() {
         setError(err instanceof Error ? err.message : "Could not place order");
       }
     } finally {
+      // Always unlock the button, whether it worked or not.
       setLoading(false);
     }
   }
 
+  // Screen 1: the "Order placed" thank-you page, shown right after success.
   if (placed) {
     return (
       <div className="min-h-screen bg-cream text-ink">
@@ -74,6 +85,7 @@ export default function CartPage() {
     );
   }
 
+  // Screen 2: the cart itself.
   return (
     <div className="min-h-screen bg-cream text-ink">
       <Header />
@@ -83,6 +95,7 @@ export default function CartPage() {
           Your cart
         </h1>
 
+        {/* Empty cart message, or the two-column cart */}
         {items.length === 0 ? (
           <div className="rounded-2xl bg-white p-10 text-center shadow-sm">
             <p className="text-muted">Your cart is empty.</p>
@@ -95,8 +108,10 @@ export default function CartPage() {
           </div>
         ) : (
           <div className="flex flex-wrap items-start gap-6">
-            {/* 왼쪽: 상품 줄 */}
+            {/* left: items */}
             <section className="min-w-0 flex-[999_1_560px] rounded-2xl bg-white px-6 py-2 shadow-sm">
+              {/* One row per cart item: badge, name and unit price,
+                  quantity buttons, and the line total */}
               {items.map((i) => (
                 <div
                   key={i.productId}
@@ -113,6 +128,7 @@ export default function CartPage() {
                     </div>
                   </div>
 
+                  {/* "+" is disabled at the stock limit; "−" to 0 removes the item */}
                   <div className="flex items-center gap-2">
                     <button
                       onClick={() => setQuantity(i.productId, i.quantity - 1)}
@@ -153,7 +169,9 @@ export default function CartPage() {
               </div>
             </section>
 
-            {/* 오른쪽: 주문 요약 */}
+            {/* right: order */}
+            {/* Order summary: farm, totals, and the order button.
+                Guests see a "Log in" link instead of the order button. */}
             <aside className="flex-[1_1_300px] rounded-2xl bg-white p-6 shadow-sm">
               <h2 className="mb-4 font-heading text-xl">Order summary</h2>
 
@@ -165,9 +183,6 @@ export default function CartPage() {
                 >
                   {farmName}
                 </Link>
-                <div className="text-[13px] text-muted">
-                  One order = one farm
-                </div>
               </div>
 
               <div className="mb-2 flex justify-between text-[15px]">
@@ -196,6 +211,7 @@ export default function CartPage() {
                 </Link>
               )}
 
+              {/* Error message (read aloud by screen readers) */}
               {error && (
                 <p
                   role="alert"

@@ -8,14 +8,19 @@ import { useAuth } from "../context/AuthContext";
 import { useCart } from "../context/CartContext";
 import { useState, type SyntheticEvent } from "react";
 
+// Site header shown on every page: logo, search box, account links, and cart.
 export default function Header() {
   const { count } = useCart();
   const { user, logout } = useAuth();
   const [params, setParams] = useSearchParams();
   const navigate = useNavigate();
   const { pathname } = useLocation();
+
+  // The search text is kept in the URL (?q=...) so the home page can read it.
   const [text, setText] = useState(params.get("q") ?? "");
 
+  // On the home page, filter live as the user types by updating the URL.
+  // On other pages, wait until the form is submitted.
   function handleChange(value: string) {
     setText(value);
     if (pathname === "/") {
@@ -23,6 +28,8 @@ export default function Header() {
     }
   }
 
+  // On other pages, pressing Enter sends the user to the home page
+  // with the search text.
   function handleSubmit(e: SyntheticEvent) {
     e.preventDefault();
     if (pathname !== "/") {
@@ -33,10 +40,16 @@ export default function Header() {
   return (
     <>
       <header className="flex flex-wrap items-center gap-x-7 gap-y-3 bg-main px-10 py-3.5 text-white">
-        <Link to="/" className="text-2xl font-bold tracking-tight text-mustard">
-          Fresh Everyday
+        {/* Logo: links back to the home page */}
+        <Link to="/" className="flex-none">
+          <img
+            src="/images/fresh-everyday-logo2.png"
+            alt="Fresh Everyday"
+            className="h-14 w-auto  "
+          />
         </Link>
 
+        {/* Search box */}
         <form onSubmit={handleSubmit} className="flex-1 basis-72">
           <input
             type="search"
@@ -47,6 +60,8 @@ export default function Header() {
           />
         </form>
 
+        {/* Account links depend on who is logged in:
+            admin -> Admin page, customer -> My orders, guest -> Log in */}
         {user ? (
           <>
             {user.role === "admin" ? (
@@ -77,6 +92,7 @@ export default function Header() {
           </Link>
         )}
 
+        {/* Cart button with the number of items */}
         <Link
           to="/cart"
           className="rounded-full bg-mustard px-5 py-2.5 text-[15px] font-bold text-ink"
@@ -85,6 +101,7 @@ export default function Header() {
         </Link>
       </header>
 
+      {/* Decorative wave under the header */}
       <svg
         viewBox="0 0 1440 40"
         preserveAspectRatio="none"

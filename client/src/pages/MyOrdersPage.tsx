@@ -6,11 +6,17 @@ import { formatPrice } from "../format";
 import Header from "../components/Header";
 import Footer from "../components/Footer";
 
+// "My orders" page: shows the logged-in customer's past orders.
 export default function MyOrdersPage() {
   const { token, logout } = useAuth();
+
+  // `orders` is null until the first load finishes (used for the loading state).
   const [orders, setOrders] = useState<Order[] | null>(null);
   const [error, setError] = useState("");
 
+  // Load the customer's orders when the page opens (needs a login token).
+  // `cancelled` stops an old request from updating the page after the user
+  // has left. If the server says the login has expired (401), log the user out.
   useEffect(() => {
     if (!token) return;
     let cancelled = false;
@@ -41,6 +47,9 @@ export default function MyOrdersPage() {
           My orders
         </h1>
 
+        {/* The page shows one of five states, in this order:
+            1) not logged in, 2) error, 3) still loading,
+            4) no orders yet, 5) the list of orders. */}
         {!token ? (
           <div className="rounded-2xl bg-white p-10 text-center shadow-sm">
             <p className="text-muted">Please log in to see your orders.</p>
@@ -67,6 +76,7 @@ export default function MyOrdersPage() {
           </div>
         ) : (
           <div className="rounded-2xl bg-white px-6 py-2 shadow-sm">
+            {/* One row per order: number, farm and items, date, and total */}
             {orders.map((o) => (
               <div
                 key={o.id}

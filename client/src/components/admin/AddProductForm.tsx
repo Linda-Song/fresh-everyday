@@ -9,6 +9,9 @@ import {
   successCls,
 } from "./styles";
 
+// Admin form for creating a new product.
+// The parent passes the login token, the category list, and a callback
+// to refresh the product list after a product is added.
 type Props = {
   token: string;
   categories: Category[];
@@ -20,11 +23,15 @@ export default function AddProductForm({
   categories,
   onChanged,
 }: Props) {
+  // Form fields are kept as strings because inputs always give text.
+  // They are converted to numbers only when the form is submitted.
   const [sku, setSku] = useState("");
   const [name, setName] = useState("");
   const [categoryId, setCategoryId] = useState("");
   const [price, setPrice] = useState("");
   const [stock, setStock] = useState("0");
+
+  // UI state: button lock while saving, and messages for the admin.
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [done, setDone] = useState("");
@@ -34,6 +41,8 @@ export default function AddProductForm({
     setError("");
     setDone("");
 
+    // Step 1: validate the input in the browser first,
+    // so obvious mistakes never reach the server.
     const dollars = Number(price);
     const initialStock = Number(stock);
     if (!sku.trim() || !name.trim()) {
@@ -53,6 +62,8 @@ export default function AddProductForm({
       return;
     }
 
+    // Step 2: send the data to the API.
+    // Price is converted from dollars to cents to avoid decimal errors.
     setSaving(true);
     try {
       await adminCreateProduct(token, {
@@ -62,6 +73,8 @@ export default function AddProductForm({
         priceCents: Math.round(dollars * 100),
         initialStock,
       });
+
+      // Step 3: on success, refresh the list, show a message, and reset the form.
       await onChanged();
       setDone(`Added ${sku.trim()}`);
       setSku("");
@@ -69,8 +82,10 @@ export default function AddProductForm({
       setPrice("");
       setStock("0");
     } catch (err) {
+      // Show the server's error message if there is one.
       setError(err instanceof Error ? err.message : "Could not add product");
     } finally {
+      // Always unlock the button, whether it worked or not.
       setSaving(false);
     }
   }
@@ -79,6 +94,7 @@ export default function AddProductForm({
     <form onSubmit={handleSubmit} className={cardCls}>
       <h2 className="mb-4 font-heading text-lg">Add a product</h2>
 
+      {/* Text fields: SKU and name */}
       <label htmlFor="ap-sku" className={labelCls}>
         SKU
       </label>
@@ -101,6 +117,7 @@ export default function AddProductForm({
         className={`${inputCls} mb-3`}
       />
 
+      {/* Category (from the API list) and price, side by side */}
       <div className="mb-3 grid grid-cols-2 gap-3">
         <div>
           <label htmlFor="ap-cat" className={labelCls}>
@@ -134,6 +151,7 @@ export default function AddProductForm({
         </div>
       </div>
 
+      {/* Starting stock applies to every farm; per-farm changes happen elsewhere */}
       <label htmlFor="ap-stock" className={labelCls}>
         Starting stock (for every farm)
       </label>
@@ -151,6 +169,7 @@ export default function AddProductForm({
         {saving ? "Adding…" : "Add product"}
       </button>
 
+      {/* Feedback messages: error (read aloud by screen readers) or success */}
       {error && (
         <p role="alert" className={`mt-3 ${errorCls}`}>
           {error}

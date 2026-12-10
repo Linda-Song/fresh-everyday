@@ -10,4 +10,27 @@
   --color-line: #e3cfc0;
   --font-sans: Inter, system-ui, sans-serif;
   --font-heading: Montserrat, Inter, sans-serif;
+
+  --animate-swing: swing 4s ease-in-out infinite;
+  --animate-swing-slow: swing 5.2s ease-in-out -1.6s infinite;
+  --animate-float: float 5s ease-in-out infinite;
+
+  @keyframes swing {
+    0%,
+    100% {
+      transform: rotate(-5deg);
+    }
+    50% {
+      transform: rotate(5deg);
+    }
+  }
+  @keyframes float {
+    0%,
+    100% {
+      transform: translateY(0);
+    }
+    50% {
+      transform: translateY(-10px);
+    }
+  }
 }

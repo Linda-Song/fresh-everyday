@@ -1,7 +1,17 @@
 import type { Farm } from "./data/farms";
 
+// API layer: every call from the React app to the Express server lives here.
+// Pages and components use these functions instead of calling fetch directly.
+// The functions also convert the server's data (snake_case, numbers as
+// strings) into the shapes the app uses (camelCase, real numbers).
+
+// Server address. In Docker it is "/api" (set at build time and proxied by
+// nginx); for local development it falls back to localhost:3000.
 const API = import.meta.env.VITE_API_URL ?? "http://localhost:3000";
 
+// ---------- Farms (public) ----------
+
+// Get the farm list, optionally filtered by product category.
 export async function fetchFarms(category: string): Promise<Farm[]> {
   const q =
     category === "All" ? "" : `?category=${encodeURIComponent(category)}`;
@@ -39,6 +49,7 @@ export type FarmDetail = {
   products: Product[];
 };
 
+// Get one farm with all of its products.
 export async function fetchFarm(id: string): Promise<FarmDetail> {
   const res = await fetch(`${API}/farms/${id}`);
   if (res.status === 404) throw new Error("Farm not found");
@@ -64,8 +75,12 @@ export async function fetchFarm(id: string): Promise<FarmDetail> {
   };
 }
 
+// ---------- Login and sign-up ----------
+
 export type User = { id: number; email: string; name: string; role: string };
 
+// Helper: send a JSON POST request. If the server returns an error,
+// throw it with the server's message.
 async function postJson(path: string, body: unknown) {
   const res = await fetch(`${API}${path}`, {
     method: "POST",
@@ -77,6 +92,7 @@ async function postJson(path: string, body: unknown) {
   return data;
 }
 
+// Log in and receive the JWT token and the user info.
 export function loginRequest(
   email: string,
   password: string,
@@ -88,6 +104,8 @@ export function registerRequest(name: string, email: string, password: string) {
   return postJson("/auth/register", { name, email, password });
 }
 
+// An error that also carries the HTTP status code, so callers can react
+// to it (for example, 401 means the login has expired).
 export class ApiError extends Error {
   status: number;
   constructor(status: number, message: string) {
@@ -96,6 +114,9 @@ export class ApiError extends Error {
   }
 }
 
+// ---------- Orders (customer) ----------
+
+// Place an order for one farm. The token proves who is ordering.
 export async function placeOrder(
   token: string,
   storeId: number,
@@ -132,6 +153,7 @@ export type Order = {
   items: OrderItem[];
 };
 
+// The shape of an order exactly as the server sends it.
 type RawOrder = {
   id: string | number;
   store_id: string | number;
@@ -147,6 +169,7 @@ type RawOrder = {
   }[];
 };
 
+// Get the logged-in customer's orders.
 export async function fetchMyOrders(token: string): Promise<Order[]> {
   const res = await fetch(`${API}/orders`, {
     headers: { Authorization: `Bearer ${token}` },
@@ -171,7 +194,9 @@ export async function fetchMyOrders(token: string): Promise<Order[]> {
   }));
 }
 
-// 토큰을 붙여서 요청하는 공통 함수 (관리자 기능에서 사용)
+// ---------- Admin ----------
+
+// Common helper for requests that send the token (used by the admin features).
 async function authRequest(
   method: string,
   path: string,
@@ -191,6 +216,7 @@ async function authRequest(
   return data;
 }
 
+// One row of the admin table: a product at a farm, with its stock.
 export type AdminRow = {
   productId: number;
   sku: string;
@@ -205,6 +231,7 @@ export type AdminRow = {
 
 export type Category = { id: number; name: string };
 
+// The shape of an admin row exactly as the server sends it.
 type RawAdminRow = {
   product_id: string | number;
   sku: string;
@@ -217,6 +244,7 @@ type RawAdminRow = {
   quantity: string | number;
 };
 
+// Get every product at every farm, with prices and stock.
 export async function adminFetchInventory(token: string): Promise<AdminRow[]> {
   const data = (await authRequest(
     "GET",
@@ -244,6 +272,7 @@ export async function adminFetchCategories(token: string): Promise<Category[]> {
   return data.map((c) => ({ id: Number(c.id), name: c.name }));
 }
 
+// Create a new product (the server also sets its starting stock at every farm).
 export function adminCreateProduct(
   token: string,
   input: {
@@ -257,6 +286,7 @@ export function adminCreateProduct(
   return authRequest("POST", "/admin/products", token, input);
 }
 
+// Change a product's price or show/hide it.
 export function adminUpdateProduct(
   token: string,
   id: number,
@@ -265,6 +295,7 @@ export function adminUpdateProduct(
   return authRequest("PATCH", `/admin/products/${id}`, token, patch);
 }
 
+// Set the stock of one product at one farm.
 export function adminSetStock(
   token: string,
   input: { storeId: number; productId: number; quantity: number },

@@ -3,14 +3,19 @@ import { adminUpdateProduct, type AdminRow } from "../../api";
 import { formatPrice } from "../../format";
 import { cardCls, errorCls, inputCls } from "./styles";
 
+// Admin table that lists products per farm.
+// An admin can filter by farm, and edit the price or show/hide a product.
+// The parent passes the rows, the login token, and a callback to reload the data.
 type Props = {
   rows: AdminRow[];
   token: string;
   onChanged: () => Promise<void>;
 };
 
+// Each row is one product at one farm, so the key combines both ids.
 const keyOf = (r: AdminRow) => `${r.productId}-${r.storeId}`;
 
+// Colour the stock number: red when sold out, orange when low.
 function stockColor(n: number) {
   if (n === 0) return "text-[#c4221a]";
   if (n < 5) return "text-[#9a5b00]";
@@ -18,19 +23,29 @@ function stockColor(n: number) {
 }
 
 export default function ProductsTable({ rows, token, onChanged }: Props) {
+  // Which farm the filter shows ("all" = no filter).
   const [farm, setFarm] = useState("all");
+
+  // Edit mode: only one row can be edited at a time.
+  // `editing` holds that row's key, and price/active hold its draft values.
   const [editing, setEditing] = useState<string | null>(null);
   const [price, setPrice] = useState("");
   const [active, setActive] = useState(true);
+
+  // UI state while saving, and the error message to show.
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
 
+  // Build the farm dropdown from the rows: unique farms, sorted by name.
   const farms = [
     ...new Map(rows.map((r) => [r.storeId, r.storeName])).entries(),
   ].sort((a, b) => a[1].localeCompare(b[1]));
+
+  // Apply the farm filter to decide which rows to display.
   const shown =
     farm === "all" ? rows : rows.filter((r) => String(r.storeId) === farm);
 
+  // Enter edit mode for one row, starting from its current values.
   function startEdit(r: AdminRow) {
     setEditing(keyOf(r));
     setPrice((r.priceCents / 100).toFixed(2));
@@ -38,6 +53,7 @@ export default function ProductsTable({ rows, token, onChanged }: Props) {
     setError("");
   }
 
+  // Validate the new price, send it to the API, then reload the list.
   async function save(r: AdminRow) {
     const dollars = Number(price);
     if (price.trim() === "" || !Number.isFinite(dollars) || dollars < 0) {
@@ -48,7 +64,7 @@ export default function ProductsTable({ rows, token, onChanged }: Props) {
     setError("");
     try {
       await adminUpdateProduct(token, r.productId, {
-        priceCents: Math.round(dollars * 100), // 달러 → 센트
+        priceCents: Math.round(dollars * 100), // dollars → cents
         isActive: active,
       });
       await onChanged();
@@ -56,12 +72,14 @@ export default function ProductsTable({ rows, token, onChanged }: Props) {
     } catch (e) {
       setError(e instanceof Error ? e.message : "Could not save");
     } finally {
+      // Always unlock the buttons, whether it worked or not.
       setSaving(false);
     }
   }
 
   return (
     <section className={`min-w-0 flex-[999_1_620px] ${cardCls}`}>
+      {/* Title and the farm filter */}
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <h1 className="font-heading text-[22px]">Products</h1>
         <select
@@ -83,6 +101,7 @@ export default function ProductsTable({ rows, token, onChanged }: Props) {
         every farm. Change stock with “Set stock”.
       </p>
 
+      {/* The table scrolls sideways on small screens */}
       <div className="overflow-x-auto">
         <table className="w-full min-w-[640px] border-collapse text-sm">
           <thead>
@@ -99,6 +118,7 @@ export default function ProductsTable({ rows, token, onChanged }: Props) {
             </tr>
           </thead>
           <tbody>
+            {/* Empty state */}
             {shown.length === 0 && (
               <tr>
                 <td colSpan={7} className="px-2 py-6 text-center text-muted">
@@ -106,6 +126,9 @@ export default function ProductsTable({ rows, token, onChanged }: Props) {
                 </td>
               </tr>
             )}
+
+            {/* One row per product-at-farm. The editing row shows inputs
+                instead of plain text. */}
             {shown.map((r) => {
               const isEditing = editing === keyOf(r);
               return (
@@ -113,6 +136,8 @@ export default function ProductsTable({ rows, token, onChanged }: Props) {
                   <td className="px-2 py-3 text-muted">{r.sku}</td>
                   <td className="px-2 py-3 font-semibold">{r.name}</td>
                   <td className="px-2 py-3 text-muted">{r.storeName}</td>
+
+                  {/* Price: input while editing, formatted text otherwise */}
                   <td className="px-2 py-3">
                     {isEditing ? (
                       <input
@@ -125,11 +150,15 @@ export default function ProductsTable({ rows, token, onChanged }: Props) {
                       formatPrice(r.priceCents)
                     )}
                   </td>
+
+                  {/* Stock is read-only here; it is changed with "Set stock" */}
                   <td
                     className={`px-2 py-3 font-semibold ${stockColor(r.quantity)}`}
                   >
                     {r.quantity}
                   </td>
+
+                  {/* Status: dropdown while editing, coloured badge otherwise */}
                   <td className="px-2 py-3">
                     {isEditing ? (
                       <select
@@ -154,6 +183,8 @@ export default function ProductsTable({ rows, token, onChanged }: Props) {
                       </span>
                     )}
                   </td>
+
+                  {/* Actions: Save/Cancel while editing, Edit otherwise */}
                   <td className="whitespace-nowrap px-2 py-3 text-right">
                     {isEditing ? (
                       <>
@@ -187,6 +218,7 @@ export default function ProductsTable({ rows, token, onChanged }: Props) {
         </table>
       </div>
 
+      {/* Error message (read aloud by screen readers) */}
       {error && (
         <p role="alert" className={`mt-3 ${errorCls}`}>
           {error}
