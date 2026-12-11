@@ -9,6 +9,17 @@ import Footer from "../components/Footer";
 import MiniMap from "../components/MiniMap";
 import ProductImage from "../components/ProductImage";
 
+// "Llandilo Farm Fresh Eggs" → "LF"
+// Makes the two-letter badge shown in the farm header (wide screens only).
+function initials(name: string) {
+  return name
+    .split(" ")
+    .slice(0, 2)
+    .map((w) => w[0])
+    .join("")
+    .toUpperCase();
+}
+
 // Emoji for a product category, used when a product has no photo.
 function iconFor(category: string) {
   return categories.find((c) => c.name === category)?.icon ?? "🍄";
@@ -59,10 +70,15 @@ export default function FarmPage() {
 
         {farm && (
           <>
-            {/* Farm header: name and details, and a small map.
-                Phone: stacked and centred. Wide screens: text left, map right. */}
-            <section className="mb-8 mt-4 flex flex-col items-stretch gap-6 md:flex-row md:items-center md:gap-8">
-              <div className="min-w-0 text-center md:flex-1 md:text-left">
+            {/* Farm header: badge, name and details, and a small map.
+                Phone: no badge, everything stacked and centred.
+                Wide screens (md+): badge, text and map side by side. */}
+            <section className="mb-8 mt-4 flex flex-col items-stretch gap-6 md:flex-row md:flex-wrap">
+              <div className="hidden min-h-40 w-[220px] flex-none items-center justify-center rounded-2xl bg-[#fdf3d3] text-5xl font-bold text-[#7a5f0a] md:flex">
+                {initials(farm.name)}
+              </div>
+
+              <div className="min-w-0 text-center md:flex-[1_1_360px] md:text-left">
                 {tags[0] && (
                   <div className="text-xs font-semibold uppercase tracking-wide text-main-dark">
                     {tags[0]}
@@ -97,7 +113,7 @@ export default function FarmPage() {
                 </div>
               </div>
 
-              <div className="mx-auto h-[220px] w-full max-w-[420px] md:mx-0 md:w-[320px] md:flex-none">
+              <div className="mx-auto h-[220px] w-full max-w-[420px] md:mx-0 md:w-auto md:min-w-[220px] md:max-w-none md:flex-[0_1_260px]">
                 <MiniMap lat={farm.lat} lng={farm.lng} />
               </div>
             </section>
