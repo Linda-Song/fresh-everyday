@@ -1,6 +1,7 @@
 // A row of pill-shaped filter buttons (e.g. All, Apples, Honey).
 // The parent owns the selected value; this component only shows the
 // options and reports clicks through `onSelect`.
+// Phone: one row that scrolls sideways. Wider screens: chips wrap.
 type Option = { name: string; icon: string };
 type Props = {
   options: Option[];
@@ -10,14 +11,14 @@ type Props = {
 
 export default function FilterChips({ options, selected, onSelect }: Props) {
   return (
-    <div className="flex flex-wrap gap-2.5">
+    <div className="flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none] sm:flex-wrap sm:gap-2.5 sm:overflow-visible [&::-webkit-scrollbar]:hidden">
       {options.map((o) => (
         <button
           key={o.name}
           onClick={() => onSelect(o.name)}
           // The selected chip is highlighted in mustard; the others are white.
           className={
-            "h-10 cursor-pointer rounded-full border border-line px-5 text-sm font-bold " +
+            "flex h-9 flex-none cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-full border border-line px-3.5 text-[13px] font-bold sm:h-10 sm:px-5 sm:text-sm " +
             (o.name === selected ? "bg-mustard text-ink" : "bg-white text-ink")
           }
         >

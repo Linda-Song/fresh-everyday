@@ -9,17 +9,6 @@ import Footer from "../components/Footer";
 import MiniMap from "../components/MiniMap";
 import ProductImage from "../components/ProductImage";
 
-// "Llandilo Farm Fresh Eggs" → "LF"
-// Makes the two-letter badge shown in the farm header.
-function initials(name: string) {
-  return name
-    .split(" ")
-    .slice(0, 2)
-    .map((w) => w[0])
-    .join("")
-    .toUpperCase();
-}
-
 // Emoji for a product category, used when a product has no photo.
 function iconFor(category: string) {
   return categories.find((c) => c.name === category)?.icon ?? "🍄";
@@ -59,7 +48,7 @@ export default function FarmPage() {
     <div className="min-h-screen bg-cream text-ink">
       <Header />
 
-      <main className="mx-auto max-w-[1100px] px-10 pb-4 pt-6">
+      <main className="mx-auto max-w-[1100px] px-4 pb-4 pt-6 sm:px-10">
         <Link to="/" className="text-sm font-semibold text-main-dark">
           ← Back to the map
         </Link>
@@ -70,13 +59,10 @@ export default function FarmPage() {
 
         {farm && (
           <>
-            {/* Farm header: badge, name and details, and a small map */}
-            <section className="mb-8 mt-2 flex flex-wrap items-stretch gap-6">
-              <div className="flex min-h-40 w-[220px] flex-none items-center justify-center rounded-2xl bg-[#fdf3d3] text-5xl font-bold text-[#7a5f0a]">
-                {initials(farm.name)}
-              </div>
-
-              <div className="min-w-0 flex-[1_1_360px]">
+            {/* Farm header: name and details, and a small map.
+                Phone: stacked and centred. Wide screens: text left, map right. */}
+            <section className="mb-8 mt-4 flex flex-col items-stretch gap-6 md:flex-row md:items-center md:gap-8">
+              <div className="min-w-0 text-center md:flex-1 md:text-left">
                 {tags[0] && (
                   <div className="text-xs font-semibold uppercase tracking-wide text-main-dark">
                     {tags[0]}
@@ -89,11 +75,11 @@ export default function FarmPage() {
                   {farm.town}, {farm.state} {farm.postcode}
                 </div>
                 {farm.description && (
-                  <p className="mb-3.5 max-w-[560px] text-[15px] leading-normal">
+                  <p className="mx-auto mb-3.5 max-w-[560px] text-[15px] leading-normal md:mx-0">
                     {farm.description}
                   </p>
                 )}
-                <div className="flex flex-wrap items-center gap-2">
+                <div className="flex flex-wrap items-center justify-center gap-2 md:justify-start">
                   {tags.map((t) => (
                     <span
                       key={t}
@@ -104,14 +90,14 @@ export default function FarmPage() {
                   ))}
                   <Link
                     to="/"
-                    className="ml-2 text-sm font-semibold text-main-dark"
+                    className="text-sm font-semibold text-main-dark md:ml-2"
                   >
                     See on the map
                   </Link>
                 </div>
               </div>
 
-              <div className="h-[220px] min-w-[220px] flex-[0_1_260px]">
+              <div className="mx-auto h-[220px] w-full max-w-[420px] md:mx-0 md:w-[320px] md:flex-none">
                 <MiniMap lat={farm.lat} lng={farm.lng} />
               </div>
             </section>
