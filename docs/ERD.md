@@ -1,10 +1,15 @@
 # Database ERD – Fresh Everyday
 
+PostgreSQL 16. The schema is in `server/migrations/` (`001_init.sql`, `002_farms.sql`,
+`003_farm_seed.sql`) and runs automatically the first time the database volume is created.
+
+A note on names: the table called `stores` holds the **farms**. The name comes from the
+first version of the schema and was kept, so no data had to be migrated.
 
 ```mermaid
 erDiagram
     users ||--o{ orders : places
-    stores ||--o{ orders : "fulfils (click & collect)"
+    stores ||--o{ orders : "receives (one farm per order)"
     orders ||--|{ order_items : contains
     products ||--o{ order_items : "sold as"
     categories ||--o{ products : groups
@@ -17,7 +22,7 @@ erDiagram
     users {
         bigint id PK
         text email UK
-        text password_hash
+        text password_hash "bcrypt"
         text name
         text role "customer | staff | admin"
         timestamptz created_at
@@ -25,7 +30,7 @@ erDiagram
     categories {
         bigint id PK
         text name UK
-        bigint parent_id FK
+        bigint parent_id FK "Fruit is the parent of Apples, Cherries..."
     }
     products {
         bigint id PK
@@ -34,16 +39,20 @@ erDiagram
         text description
         bigint category_id FK
         int price_cents "CHECK >= 0"
+        text image_url "not used yet"
         boolean is_active
+        timestamptz created_at
     }
     stores {
         bigint id PK
-        text name
+        text name "the farm name"
         text suburb
         text state
         text postcode
         numeric latitude
         numeric longitude
+        text description "added in 002"
+        text image_url "added in 002, not used yet"
     }
     inventory {
         bigint store_id PK, FK
@@ -64,6 +73,8 @@ erDiagram
         bigint store_id FK
         text status "placed | preparing | ready | completed | cancelled"
         int total_cents
+        timestamptz created_at
+        timestamptz updated_at
     }
     order_items {
         bigint id PK
@@ -79,8 +90,19 @@ erDiagram
         text entity
         bigint entity_id
         jsonb details
+        timestamptz created_at
     }
 ```
+
+## What the app uses today
+
+| Table | Status |
+|---|---|
+| `users`, `categories`, `products`, `stores`, `inventory`, `orders`, `order_items` | Used by the app |
+| `promotions` | Read when pricing products and orders (a running promotion replaces the normal price). There is no admin screen to create promotions yet |
+| `audit_logs` | In the schema, but the app does not write to it yet |
+| `users.role = 'staff'`, order statuses after `placed` | In the schema for later. The app uses `customer` and `admin`, and creates orders as `placed` |
+| `products.image_url`, `stores.image_url` | In the schema, not used yet. Product photos are chosen in the client by product name (`client/src/data/productImage.ts`) |
 
 ## Key design decisions
 
@@ -88,8 +110,10 @@ erDiagram
 |---|---|
 | Money as integer cents | Avoids floating-point rounding errors |
 | `CHECK (quantity >= 0)` on inventory | The database itself prevents negative stock, even if app code has a bug |
-| `SELECT ... FOR UPDATE` when ordering | Two customers buying the last item at once cannot both succeed |
+| `SELECT ... FOR UPDATE` when ordering | Two customers buying the last item at once cannot both succeed (see the concurrency test in the README) |
+| Rows locked in product-id order | Two orders touching the same products cannot deadlock |
 | `unit_price_cents` stored on `order_items` | Order history stays correct after prices or promotions change |
 | `EXCLUDE USING gist` on promotions | One product cannot have two overlapping specials |
-| Per-store `inventory` (composite PK) | Supports Click & Collect from a chosen store |
-| `audit_logs` with JSONB details | Tracks who changed what in the admin area |
+| Per-farm `inventory` (composite PK) | Each farm has its own stock for the same product |
+| One farm per order (`orders.store_id`) | An order is fulfilled by a single farm |
+| `audit_logs` with JSONB details | Ready for tracking who changed what in the admin area |
